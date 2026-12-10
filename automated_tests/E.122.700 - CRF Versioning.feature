@@ -18,22 +18,22 @@ Feature: E.122.700 - The system shall support the ability to setup CRF versionin
     And I click on the button labeled "Disable"
     Then I should see "Disable module?"
     When I click on the button labeled "Disable module"
-    Then I should NOT see "Versioning - v1.1.2"
+    Then I should NOT see "Versioning - v1.1.3"
     When I click on the button labeled "Enable a module"
     And I wait for 2 seconds
     Then I should see "Available Modules"
     And I click on the button labeled "Enable" in the row labeled "Versioning"
     And I wait for 1 second
     And I click on the button labeled "Enable"
-    Then I should see "Versioning - v1.1.2"
+    Then I should see "Versioning - v1.1.3"
  
   Scenario: Enable external module in project
     Given I create a new project named "E.122.700" by clicking on "New Project" in the menu bar, selecting "Practice / Just for fun" from the dropdown, choosing file "fixtures/cdisc_files/E122700.xml", and clicking the "Create Project" button
     And I click on the second link labeled "Manage"
     Then I should see "External Modules - Project Module Manager"
     When I click on the button labeled "Enable a module"
-    And I click on the button labeled "Enable" in the row labeled "Versioning - v1.1.2"
-    Then I should see "Versioning - v1.1.2"
+    And I click on the button labeled "Enable" in the row labeled "Versioning - v1.1.3"
+    Then I should see "Versioning - v1.1.3"
 
     # E.122.700, E.122.900 - Only Super-admins can configure external Module
     Given I click on the button labeled "Configure"
@@ -41,7 +41,7 @@ Feature: E.122.700 - The system shall support the ability to setup CRF versionin
     When I enter "crfver" into the input field labeled "Provide the suffix"
     And I enter "0" into the input field labeled "The current crf version"
     Then I click on the button labeled "Save"
-    Then I should see "Versioning - v1.1.2"
+    Then I should see "Versioning - v1.1.3"
     When I click on the link labeled "Versioning"
     Then I should see "The current version is 0"
 
@@ -52,7 +52,7 @@ Feature: E.122.700 - The system shall support the ability to setup CRF versionin
     # negative values can be entered
     And I clear field and enter "-1" into the input field labeled "The current crf version"
     Then I click on the button labeled "Save"
-    Then I should see "Versioning - v1.1.2"
+    Then I should see "Versioning - v1.1.3"
     When I click on the link labeled "Versioning"
     Then I should see "The current version is -1"
 
@@ -62,7 +62,7 @@ Feature: E.122.700 - The system shall support the ability to setup CRF versionin
     Then I should see "Configure Module"
     And I clear field and enter "1" into the input field labeled "The current crf version"
     Then I click on the button labeled "Save"
-    Then I should see "Versioning - v1.1.2"
+    Then I should see "Versioning - v1.1.3"
     When I click on the link labeled "Versioning"
     Then I should see "The current version is 1"
 
@@ -126,7 +126,7 @@ Feature: E.122.700 - The system shall support the ability to setup CRF versionin
     And I click on the button labeled "Configure"
     And I check the checkbox labeled "If checked, any fields identified as versioning fields will be automatically set as readonly"
     And I click on the button labeled "Save"
-    Then I should see "Versioning - v1.1.2"
+    Then I should see "Versioning - v1.1.3"
 
     # Version number should be an integer
     Given I click on the link labeled "Versioning"
@@ -181,7 +181,7 @@ Feature: E.122.700 - The system shall support the ability to setup CRF versionin
     Then I should see "3"
     When I clear field and enter "5" into the input field labeled "The current crf version"
     And I click on the button labeled "Save"
-    Then I should see "Versioning - v1.1.2"
+    Then I should see "Versioning - v1.1.3"
 
   Scenario: E.122.1000, E.122.1100 - Versioning for Repeating Instruments in Arm 1
     # Repeating Instruments - Instance 1
@@ -234,20 +234,20 @@ Feature: E.122.700 - The system shall support the ability to setup CRF versionin
     # Disable external module in project
     Given I click on the second link labeled "Manage"
     Then I should see "External Modules - Project Module Manager"
-    And I should see "Versioning - v1.1.2"
+    And I should see "Versioning - v1.1.3"
     When I click on the button labeled "Disable"
     Then I should see "Disable module?"
     When I click on the button labeled "Disable module"
-    Then I should NOT see "Versioning - v1.1.2"
+    Then I should NOT see "Versioning - v1.1.3"
 
     Given I click on the link labeled "Logging"
     Then I should see a table header and row containing the following values in the logging table:
       | Time / Date      | Username   | Action                                                                   | List of Data Changes OR Fields Exported                                                                                             |
-      | mm/dd/yyyy hh:mm | test_admin | Disable external module "versioning_v1.1.2" for project                  |                                                                                                                                     |
-      | mm/dd/yyyy hh:mm | test_admin | Modify configuration for external module "versioning_v1.1.2" for project | version-field-auto-set-as-readonly                                                                                                  |
-      | mm/dd/yyyy hh:mm | test_admin | Modify configuration for external module "versioning_v1.1.2" for project | current-project-version                                                                                                             |
-      | mm/dd/yyyy hh:mm | test_admin | Modify configuration for external module "versioning_v1.1.2" for project | reserved-hide-from-non-admins-in-project-list, versioning-field-suffix, current-project-version, version-field-auto-set-as-readonly |
-      | mm/dd/yyyy hh:mm | test_admin | Enable external module "versioning_v1.1.2" for project                   |                                                                                                                                     |
+      | mm/dd/yyyy hh:mm | test_admin | Disable external module "versioning_v1.1.3" for project                  |                                                                                                                                     |
+      | mm/dd/yyyy hh:mm | test_admin | Modify configuration for external module "versioning_v1.1.3" for project | version-field-auto-set-as-readonly                                                                                                  |
+      | mm/dd/yyyy hh:mm | test_admin | Modify configuration for external module "versioning_v1.1.3" for project | current-project-version                                                                                                             |
+      | mm/dd/yyyy hh:mm | test_admin | Modify configuration for external module "versioning_v1.1.3" for project | reserved-hide-from-non-admins-in-project-list, versioning-field-suffix, current-project-version, version-field-auto-set-as-readonly |
+      | mm/dd/yyyy hh:mm | test_admin | Enable external module "versioning_v1.1.3" for project                   |                                                                                                                                     |
 
     # Disable external module in Control Center
     Given I click on the link labeled "Control Center"
@@ -255,7 +255,7 @@ Feature: E.122.700 - The system shall support the ability to setup CRF versionin
     And I click on the button labeled "Disable"
     Then I should see "Disable module?"
     When I click on the button labeled "Disable module"
-    Then I should NOT see "Versioning - v1.1.2"
+    Then I should NOT see "Versioning - v1.1.3"
 
     # Not checking 'Delete Version' for now as this is used for deleting lower versions.
     # If the entire EM is deleted REDCap throws an error
@@ -263,11 +263,11 @@ Feature: E.122.700 - The system shall support the ability to setup CRF versionin
     Given I click on the link labeled "User Activity Log"
     Then I should see a table header and row containing the following values in a table:
       | Time             | User       | Event                                                                    |
-      | mm/dd/yyyy hh:mm | test_admin | Disable external module "versioning_v1.1.2" for system                   |
-      | mm/dd/yyyy hh:mm | test_admin | Disable external module "versioning_v1.1.2" for project                  |
-      | mm/dd/yyyy hh:mm | test_admin | Modify configuration for external module "versioning_v1.1.2" for project |
-      | mm/dd/yyyy hh:mm | test_admin | Enable external module "versioning_v1.1.2" for project                   |
-      | mm/dd/yyyy hh:mm | test_admin | Enable external module "versioning_v1.1.2" for system                    |
+      | mm/dd/yyyy hh:mm | test_admin | Disable external module "versioning_v1.1.3" for system                   |
+      | mm/dd/yyyy hh:mm | test_admin | Disable external module "versioning_v1.1.3" for project                  |
+      | mm/dd/yyyy hh:mm | test_admin | Modify configuration for external module "versioning_v1.1.3" for project |
+      | mm/dd/yyyy hh:mm | test_admin | Enable external module "versioning_v1.1.3" for project                   |
+      | mm/dd/yyyy hh:mm | test_admin | Enable external module "versioning_v1.1.3" for system                    |
     
     When I click on the link labeled "View Logs"
     Then I should see "External Module Logs"
