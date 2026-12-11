@@ -27,3 +27,38 @@ Given("I should see the field labeled {string} disabled", (field_name) => {
             })
     })
 })
+
+
+/**
+ * @module Versioning
+ * @author Mintoo Xavier <min2xavier@gmail.com>
+ * @example I set the Versioning project setting "current-project-version" to "1.0 & draft" in the database for the current project
+ * @param {string} key - the Versioning project setting key
+ * @param {string} value - the value to store
+ * @description Writes a Versioning project setting straight to redcap_external_module_settings for the
+ * project in the current URL (pid=). Bypasses the module's validateSettings(), which only accepts numbers,
+ * so a value containing HTML special characters can be used to check how piping escapes it.
+ */
+Given('I set the Versioning project setting {string} to {string} in the database for the current project', (key, value) => {
+    const mysql = Cypress.env('mysql')
+    const sqlString = (s) => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'"
+
+    cy.url().then((url) => {
+        const pid = new URL(url).searchParams.get('pid')
+        expect(pid, 'pid in the current URL').to.match(/^\d+$/)
+
+        const sql = 'UPDATE redcap_external_module_settings s ' +
+            'JOIN redcap_external_modules m ON m.external_module_id = s.external_module_id ' +
+            `SET s.value = ${sqlString(value)} ` +
+            `WHERE m.directory_prefix = 'versioning' AND s.project_id = ${pid} AND s.\`key\` = ${sqlString(key)}; ` +
+            'SELECT s.value FROM redcap_external_module_settings s ' +
+            'JOIN redcap_external_modules m ON m.external_module_id = s.external_module_id ' +
+            `WHERE m.directory_prefix = 'versioning' AND s.project_id = ${pid} AND s.\`key\` = ${sqlString(key)};`
+
+        // cy.exec has no stdin option: pipe the SQL in base64-encoded so the shell never
+        // interprets it (the value may contain & ; ' etc.). docker_bin/mysql uses `docker exec -i`.
+        cy.exec(`echo ${btoa(sql)} | base64 -d | ${mysql.path} -N -u${mysql.db_user} -p${mysql.db_pass} ${mysql.db_name}`)
+            .its('stdout')
+            .should('contain', value)
+    })
+})

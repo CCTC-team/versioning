@@ -11,3 +11,4 @@ E.122.1000 - The system shall support the ability to use Versioning external mod
 E.122.1100 - The system shall support the ability to use Versioning external module for Repeating Events/Instruments.
 E.122.1200 - The system shall support the ability to configure 'Module configuration permissions in projects' for Versioning external module.
 E.122.1300 - The system shall record every configuration change (who changed which setting, when, and from what value to what) for the Versioning external module to the module's View Logs page.
+E.122.1400 - The system shall support the ability to pipe the current CRF version of the Versioning external module into field labels, @DEFAULT, alerts and PDFs.
