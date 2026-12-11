@@ -43,6 +43,7 @@
       "repeatable": false,
       "required": true,
       "super-users-only": true,
+      "pipeable": true,
       "branchingLogic": {
         "field": "versioning-field-suffix",
         "op": "!=",

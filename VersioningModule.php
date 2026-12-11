@@ -9,73 +9,17 @@ use ExternalModules\AbstractExternalModule;
 class VersioningModule extends AbstractExternalModule {
 
     const PipingFilePath = APP_PATH_DOCROOT . "/Classes/Piping.php";
-    // Markers delimiting the inserted block. Removal matches on these rather than
-    // on the PipingCode text, so a block written by an EARLIER module version is
-    // still found: REDCap calls redcap_module_system_enable() on a version change
-    // without calling the old version's disable hook, and PHP accepts duplicate
-    // case labels silently, using whichever appears first.
+    // Versions before 1.2.0 inserted an `em-project-setting-value` case into core's
+    // Piping.php, between these markers. REDCap core now provides that smart
+    // variable itself, gated on the "pipeable" flag in config.json, so this module
+    // no longer touches core. A leftover block must still be removed: PHP accepts
+    // duplicate case labels and uses the first one, so an old block would bypass
+    // the "pipeable" check. REDCap calls redcap_module_system_enable() on a version
+    // change without calling the old version's disable hook, so both hooks clean up.
     const PipingMarkerStart = '//****** inserted by Versioning module ******';
     const PipingMarkerEnd   = '//****** end of insert ******';
 
-    const PipingCode = self::PipingMarkerStart . '
-                    case "em-project-setting-value" :
-                        $wrapThisItem = true;
-                        $module = $matches[\'param1\'][$key];
-                        $projSettingKey = $matches[\'param2\'][$key];
-                        // Optional third parameter: selects one entry of a repeatable
-                        // setting or sub_settings group. 1-based, to match REDCap\'s
-                        // repeat instances.
-                        $settingIndex = trim($matches[\'param3\'][$key] ?? "");
-                        if ($settingIndex === "") {
-                            // "Place instance in proper place" earlier in this file moves
-                            // any NUMERIC trailing parameter into \'instance\' and blanks
-                            // the original, so a numeric index never survives in param3.
-                            // This receiver has no record-instance meaning, so recover it.
-                            $fromInstance = trim($matches[\'instance\'][$key] ?? "");
-                            if (is_numeric($fromInstance)) $settingIndex = $fromInstance;
-                        }
-
-                        // Use parameterized query to prevent SQL injection
-                        $sql = "SELECT b.value AS settingValue
-                                FROM redcap_external_modules a
-                                JOIN redcap_external_module_settings b
-                                    ON a.external_module_id = b.external_module_id
-                                WHERE a.directory_prefix = ?
-                                    AND b.project_id = ?
-                                    AND b.`key` = ?";
-                        $q = db_query($sql, [$module, $project_id, $projSettingKey]);
-                        if (db_num_rows($q)) {
-                            $res = db_result($q, 0);
-                            if ($settingIndex !== "") {
-                                // Repeatable settings and sub_settings are stored
-                                // JSON-encoded. Anything we cannot resolve to a scalar
-                                // yields "", as piping does elsewhere.
-                                $decoded = is_numeric($settingIndex) ? json_decode($res, true) : null;
-                                $offset = (int)$settingIndex - 1;
-                                $res = (is_array($decoded) && $offset >= 0 && isset($decoded[$offset]) && is_scalar($decoded[$offset]))
-                                     ? (string)$decoded[$offset]
-                                     : "";
-                            }
-                            $matches[\'post-pipe\'][$key] = $res;
-                        } else {
-                            // post-pipe MUST be set on every path. It is paired with
-                            // pre-pipe positionally by the preg_replace at the end of
-                            // pipeSpecialTags, so a missing entry shifts every later
-                            // tag onto the wrong value rather than merely blanking
-                            // this one.
-                            $matches[\'post-pipe\'][$key] = "";
-                        }
-                        break;
-        ' . self::PipingMarkerEnd . PHP_EOL;
-    const PipingSearchTerm = '      $matches[\'post-pipe\'][$key] = "<a href=\"$participant_url\" target=\"_blank\">" . RCView::escape($link_text) . "</a>";
-                            }
-                        } else {
-                            $matches[\'post-pipe\'][$key] = "";
-                        }
-                        break;
-';
-
-    /** Regex matching any whole block this module has ever inserted, markers included. */
+    /** Regex matching any whole block an earlier version inserted, markers included. */
     private static function insertedBlockPattern(): string
     {
         return '#[ \t]*' . preg_quote(self::PipingMarkerStart, '#')
@@ -93,142 +37,62 @@ class VersioningModule extends AbstractExternalModule {
         return [$stripped, $count];
     }
 
-    // Add comprehensive error handling to addCodeToFile
-    function addCodeToFile($filePath, $searchTerm, $insertCode): bool
+    /**
+     * Remove any block an earlier version of this module inserted into a core file.
+     * Never throws: a failure is logged and must not stop the module being enabled
+     * or disabled. Returns true if the file is (now) free of inserted blocks.
+     */
+    function removeLegacyCodeFromFile(string $filePath): bool
     {
         try {
-            // Validate file exists
-            if (!file_exists($filePath)) {
-                throw new Exception("Target file not found: $filePath");
-            }
-
-            // Validate file is readable
-            if (!is_readable($filePath)) {
-                throw new Exception("Target file is not readable: $filePath");
-            }
-
-            // Validate file is writable
-            if (!is_writable($filePath)) {
-                throw new Exception("Target file is not writable: $filePath");
-            }
-
-            $fullContents = file_get_contents($filePath);
-            if ($fullContents === false) {
-                throw new Exception("Failed to read file: $filePath");
-            }
-
-            // Already correct: exactly our block, and nothing stale alongside it.
-            [$withoutBlocks, $existingBlocks] = self::stripInsertedBlocks($fullContents);
-            if ($existingBlocks == 1 && strpos($fullContents, $insertCode) !== false) {
-                $this->log('Piping code already exists in file', ['file' => $filePath]);
-                return true;
-            }
-
-            // Otherwise drop whatever is there (a duplicate, or a block written by an
-            // earlier module version) so the insert below cannot stack on top of it.
-            $file_contents = preg_split('/(?<=\n)/', $withoutBlocks, -1, PREG_SPLIT_NO_EMPTY);
-
-            $found = false;
-            $searchArray = explode("\n", $searchTerm);
-            $matched = 0;
-
-            foreach ($file_contents as $index => $line) {
-                if (str_contains($line, $searchArray[$matched])) {
-                    $matched++;
-                }
-
-                if ($matched == count($searchArray) - 1) {
-                    array_splice($file_contents, $index + 1, 0, $insertCode);
-                    $found = true;
-                    break;
-                }
-            }
-
-            if (!$found) {
-                $this->log('Search term not found in file', [
-                    'file' => $filePath,
-                    'search_term' => substr($searchTerm, 0, 100) . '...'
-                ]);
+            if (!file_exists($filePath) || !is_readable($filePath)) {
+                $this->log('Legacy piping cleanup: file not readable', ['file' => $filePath]);
                 return false;
             }
 
-            $result = file_put_contents($filePath, implode('', $file_contents));
-            if ($result === false) {
-                throw new Exception("Failed to write file: $filePath");
-            }
-
-            $this->log('Piping code inserted successfully', ['file' => $filePath]);
-            return true;
-
-        } catch (Exception $e) {
-            $this->log('Error modifying file', [
-                'file' => $filePath,
-                'error' => $e->getMessage()
-            ]);
-            throw $e;
-        }
-    }
-
-    // Add comprehensive error handling to removeCodeFromFile
-    function removeCodeFromFile($filePath): bool
-    {
-        try {
-            if (!file_exists($filePath)) {
-                $this->log('File not found for code removal', ['file' => $filePath]);
-                return false;
-            }
-
-            if (!is_readable($filePath)) {
-                throw new Exception("Target file is not readable: $filePath");
-            }
-
-            if (!is_writable($filePath)) {
-                throw new Exception("Target file is not writable: $filePath");
-            }
-
-            $file_contents = file_get_contents($filePath);
-            if ($file_contents === false) {
+            $contents = file_get_contents($filePath);
+            if ($contents === false) {
                 throw new Exception("Failed to read file: $filePath");
             }
 
-            [$modified_contents, $blocksRemoved] = self::stripInsertedBlocks($file_contents);
-
+            [$stripped, $blocksRemoved] = self::stripInsertedBlocks($contents);
             if ($blocksRemoved === 0) {
-                $this->log('Code not found in file (may already be removed)', ['file' => $filePath]);
                 return true;
             }
 
-            $result = file_put_contents($filePath, $modified_contents);
+            if (!is_writable($filePath)) {
+                throw new Exception("Found $blocksRemoved block(s) inserted by an earlier version, but the file is not writable");
+            }
 
-            if ($result === false) {
+            if (file_put_contents($filePath, $stripped) === false) {
                 throw new Exception("Failed to write file: $filePath");
             }
 
-            $this->log('Piping code removed successfully', [
+            $this->log('Legacy piping code removed', [
                 'file' => $filePath,
                 'blocks_removed' => $blocksRemoved
             ]);
             return true;
 
-        } catch (Exception $e) {
-            $this->log('Error removing code from file', [
+        } catch (\Throwable $e) {
+            $this->log('Legacy piping cleanup failed', [
                 'file' => $filePath,
                 'error' => $e->getMessage()
             ]);
-            throw $e;
+            return false;
         }
     }
 
     function redcap_module_system_enable($version): void
     {
         $this->log('Module system enable initiated', ['version' => $version]);
-        self::addCodeToFile(self::PipingFilePath, self::PipingSearchTerm, self::PipingCode);
+        $this->removeLegacyCodeFromFile(self::PipingFilePath);
     }
 
     function redcap_module_system_disable($version): void
     {
         $this->log('Module system disable initiated', ['version' => $version]);
-        self::removeCodeFromFile(self::PipingFilePath);
+        $this->removeLegacyCodeFromFile(self::PipingFilePath);
     }
 
     public function redcap_module_link_check_display($project_id, $link) {

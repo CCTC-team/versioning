@@ -20,7 +20,7 @@ The Versioning module is a REDCap External Module that enables project designers
 ## File Structure
 
 ```
-versioning_v1.1.3/
+versioning_v1.2.0/
 ├── VersioningModule.php    # Main module class
 ├── config.json             # Module configuration
 ├── index.php               # Project link page for viewing/updating version
@@ -53,7 +53,7 @@ versioning_v1.1.3/
 The following directory structure is planned for future versions to better separate concerns:
 
 ```
-versioning_v1.1.3/
+versioning_v1.2.0/
 ├── classes/
 │   ├── VersionManager.php       # Version CRUD operations
 │   ├── FieldIdentifier.php      # Field suffix matching logic
